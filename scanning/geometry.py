@@ -1,11 +1,13 @@
-"""Scan-point generation, including hexagon patterns.
+"""Scan-point generation, including hexagon patterns and a 1-D Y line.
 
-All coordinates are absolute stage positions in millimetres.
+Patterns are generated in *sample* coordinates (relative to the lattice origin).
+Use a ReferenceFrame to translate them into absolute machine/stage coordinates.
+All distances are millimetres.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List
+from typing import List, Tuple
 
 import numpy as np
 
@@ -15,6 +17,38 @@ class ScanPoint:
     index: int
     x_mm: float
     y_mm: float
+
+
+@dataclass
+class ReferenceFrame:
+    """Maps sample/lattice coordinates to machine (stage) coordinates.
+
+    `x0_mm`, `y0_mm` are the *machine* coordinates of the sample origin (0, 0) -
+    i.e. the spot where the source is aligned with the lattice reference. You set
+    this by jogging the stage to that spot and reading its position (or typing it
+    in if you measured it manually). After that, scan parameters are entered in
+    sample coordinates and translated here.
+    """
+    x0_mm: float = 0.0
+    y0_mm: float = 0.0
+
+    def to_machine(self, x_rel: float, y_rel: float) -> Tuple[float, float]:
+        return (self.x0_mm + x_rel, self.y0_mm + y_rel)
+
+    def apply(self, points: List[ScanPoint]) -> List[ScanPoint]:
+        """Return a copy of `points` shifted from sample coords into machine coords."""
+        return [ScanPoint(p.index, self.x0_mm + p.x_mm, self.y0_mm + p.y_mm) for p in points]
+
+
+def y_line(
+    x_mm: float, y_center_mm: float, length_mm: float, step_mm: float
+) -> List[ScanPoint]:
+    """1-D scan along Y at fixed X, centred on `y_center_mm`, spanning
+    `length_mm` total. Use for a vertical lattice when only X/Y stages are
+    available and X is held fixed."""
+    n = max(1, int(round(length_mm / step_mm)))
+    y0 = y_center_mm - length_mm / 2.0
+    return [ScanPoint(i, x_mm, y0 + i * step_mm) for i in range(n + 1)]
 
 
 def raster_grid(
@@ -37,9 +71,7 @@ def hexagon_region(
     flat_top: bool = True, snake: bool = True,
 ) -> List[ScanPoint]:
     """Raster grid masked to a regular hexagon of circumradius `radius_mm`
-    centred at (cx, cy). Use when the sample feature is a hexagonal area and you
-    want to scan only inside it.
-    """
+    centred at (cx, cy)."""
     n = int(np.ceil(radius_mm / step_mm))
     raw: List[ScanPoint] = []
     i = 0
@@ -85,7 +117,6 @@ def _inside_hexagon(x: float, y: float, radius: float, flat_top: bool) -> bool:
     apothem `a = radius * sqrt(3)/2`.
     """
     a = np.sqrt(3) / 2.0 * radius
-    # Edge-normal angles: flat-top -> {30,90,150}deg, pointy-top -> {0,60,120}deg.
     base = (np.pi / 6) if flat_top else 0.0
     for k in range(3):
         theta = base + k * (np.pi / 3)

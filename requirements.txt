@@ -6,9 +6,11 @@ pyqtgraph>=0.13
 # Spectrometer (Ocean Optics FLAME)
 seabreeze>=2.0          # run `seabreeze_os_setup` once to install USB drivers
 
-# Stage (Aerotech) — NOT on PyPI.
-# Install the automation1 wheel shipped with your Automation1 installation:
-#   pip install "C:\Program Files\Aerotech\Automation1\...\python\automation1-<ver>-py3-none-any.whl"
+# Stage (Aerotech ENSEMBLE) — no PyPI package and no extra Python deps.
+# The driver loads EnsembleC.dll via ctypes (stdlib). Requires the Ensemble
+# software installed, providing:
+#   C:\Program Files (x86)\Aerotech\Ensemble\CLibrary\Bin64\EnsembleC.dll
+# Use a Python whose bitness matches the DLL (64-bit DLL -> 64-bit Python).
 
 # Stage (Thorlabs, optional) — requires Thorlabs Kinesis installed:
 # pythonnet>=3.0

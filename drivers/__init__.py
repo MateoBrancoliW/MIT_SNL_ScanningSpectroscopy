@@ -1,3 +1,3 @@
-from .base import AxisLimits, Spectrometer, Spectrum, Stage
+from .base import Axis, AxisLimits, Spectrometer, Spectrum, Stage
 
-__all__ = ["AxisLimits", "Spectrometer", "Spectrum", "Stage"]
+__all__ = ["Axis", "AxisLimits", "Spectrometer", "Spectrum", "Stage"]

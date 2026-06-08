@@ -10,7 +10,45 @@ from typing import Dict, Sequence
 
 import numpy as np
 
-from .base import AxisLimits, Spectrometer, Spectrum, Stage
+from .base import Axis, AxisLimits, Spectrometer, Spectrum, Stage
+
+
+class MockAxis(Axis):
+    """Simulated single-axis positioner (Z, tip, tilt, or yaw)."""
+
+    def __init__(self, name: str, units: str = "deg", move_delay_s: float = 0.0):
+        self._name = name
+        self._units = units
+        self._pos = 0.0
+        self._connected = False
+        self._move_delay = move_delay_s
+
+    @property
+    def name(self) -> str:
+        return self._name
+
+    @property
+    def units(self) -> str:
+        return self._units
+
+    def connect(self) -> None:
+        self._connected = True
+
+    def disconnect(self) -> None:
+        self._connected = False
+
+    def is_connected(self) -> bool:
+        return self._connected
+
+    def move_absolute(self, position: float) -> None:
+        if not self._connected:
+            raise RuntimeError(f"MockAxis {self._name!r} not connected")
+        if self._move_delay:
+            time.sleep(self._move_delay)
+        self._pos = position
+
+    def get_position(self) -> float:
+        return self._pos
 
 
 class MockStage(Stage):

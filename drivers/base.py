@@ -1,7 +1,7 @@
 """Hardware abstraction layer.
 
 Defines vendor-agnostic interfaces so the scan engine and UI never import a
-vendor SDK directly. Concrete drivers (Aerotech/Automation1, Thorlabs/Kinesis,
+vendor SDK directly. Concrete drivers (Aerotech/Ensemble, Thorlabs/Kinesis,
 Ocean Optics/Seabreeze) implement these.
 """
 from __future__ import annotations
@@ -72,6 +72,52 @@ class Stage(ABC):
 
     def __exit__(self, *exc) -> None:
         self.disconnect()
+
+
+# --------------------------------------------------------------------------- #
+# Single-axis positioners (Z stage, tip / tilt / yaw rotators, ...)
+# --------------------------------------------------------------------------- #
+class Axis(ABC):
+    """A single-axis positioner (one motor).
+
+    Used for the Z stage and the tip/tilt/yaw rotators (Kinesis KCube DC servos).
+    `units` is informational ("mm" for linear, "deg" for rotational); positions
+    and speeds are expressed in those units.
+    """
+
+    @property
+    @abstractmethod
+    def name(self) -> str:
+        ...
+
+    @property
+    @abstractmethod
+    def units(self) -> str:
+        ...
+
+    @abstractmethod
+    def connect(self) -> None:
+        ...
+
+    @abstractmethod
+    def disconnect(self) -> None:
+        ...
+
+    @abstractmethod
+    def is_connected(self) -> bool:
+        ...
+
+    @abstractmethod
+    def move_absolute(self, position: float) -> None:
+        """Block until the axis reaches `position` (in `units`)."""
+
+    @abstractmethod
+    def get_position(self) -> float:
+        ...
+
+    def set_velocity(self, speed: float) -> None:
+        """Optional: set move velocity (units/s). Override if supported."""
+        return None
 
 
 # --------------------------------------------------------------------------- #
